@@ -106,15 +106,41 @@
     <script>
         (function () {
             function openForcedProfile() {
-                var el = document.getElementById('edit-profile');
-                if (!el || typeof bootstrap === 'undefined') return;
-                var m = bootstrap.Modal.getOrCreateInstance(el, { backdrop: 'static', keyboard: false });
-                m.show();
-                var tel = el.querySelector('[name="tel_no"]');
-                if (tel) tel.focus();
+                var el = document.getElementById("edit-profile");
+                if (!el || typeof bootstrap === "undefined" || !bootstrap.Modal) return;
+
+                var Modal = bootstrap.Modal;
+                var opts = { backdrop: "static", keyboard: false };
+
+                // getOrCreateInstance() hanya ada dari Bootstrap 5.0.0-beta3.
+                // assets/libs/bootstrap/js/bootstrap.bundle.min.js ialah v5.0.0-beta1,
+                // jadi kesan ciri dahulu dan jatuh balik kepada getInstance-atau-bina,
+                // yang berkelakuan sama pada kedua-dua versi.
+                var modal = typeof Modal.getOrCreateInstance === "function"
+                    ? Modal.getOrCreateInstance(el, opts)
+                    : (typeof Modal.getInstance === "function" && Modal.getInstance(el))
+                        || new Modal(el, opts);
+
+                // Bootstrap mengalihkan fokus ke dialog semasa animasi buka, jadi
+                // fokus pada medan telefon hanya dituntut selepas modal siap dipapar.
+                var tel = el.querySelector("input[name=tel_no]");
+                if (tel) {
+                    el.addEventListener("shown.bs.modal", function () {
+                        tel.focus();
+                    }, { once: true });
+                }
+
+                modal.show();
             }
-            if (document.readyState !== 'loading') openForcedProfile();
-            else document.addEventListener('DOMContentLoaded', openForcedProfile);
+
+            // Partial ini di-include sebelum layouts.script, jadi bootstrap belum
+            // ditakrifkan pada masa parse; DOMContentLoaded berlaku selepas bundle
+            // selesai dimuatkan.
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", openForcedProfile);
+            } else {
+                openForcedProfile();
+            }
         })();
     </script>
 @endif
