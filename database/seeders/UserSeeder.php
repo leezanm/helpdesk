@@ -16,11 +16,17 @@ class UserSeeder extends Seeder
     public function run()
     {
         //
+        $password = getenv('SEED_DEFAULT_PASSWORD');
+
+        if (empty($password)) {
+            throw new \RuntimeException(
+                'SEED_DEFAULT_PASSWORD environment variable is required.'
+            );
+        }
         $user = User::create([
             'name' => 'superadmin',
             'email' => 'superadmin@gmail.com',
             'username' => 'superadmin',
-            'password' => Hash::make('pass1234'),
             'ldap_bahagian' => 'Bahagian Pengurusan Maklumat'
         ]);
         $user->assignRole('superadmin');
@@ -30,7 +36,6 @@ class UserSeeder extends Seeder
             'name' => 'jtk',
             'email' => 'jtk@gmail.com',
             'username' => 'jtk',
-            'password' => Hash::make('pass1234'),
             'ldap_bahagian' => 'Bahagian Pengurusan Maklumat'
         ]);
         $user->assignRole('jtk');
@@ -39,7 +44,6 @@ class UserSeeder extends Seeder
             'name' => 'pptm',
             'email' => 'pptm@gmail.com',
             'username' => 'pptm',
-            'password' => Hash::make('pass1234'),
             'ldap_bahagian' => 'Bahagian Pengurusan Maklumat'
         ]);
         $user->assignRole('pptm');
@@ -48,7 +52,6 @@ class UserSeeder extends Seeder
             'name' => 'ptm,',
             'email' => 'ptm@gmail.com',
             'username' => 'ptm',
-            'password' => Hash::make('pass1234'),
             'ldap_bahagian' => 'Bahagian Pengurusan Maklumat'
         ]);
         $user->assignRole('ptm');
@@ -57,18 +60,11 @@ class UserSeeder extends Seeder
             'name' => 'admin,',
             'email' => 'admin@gmail.com',
             'username' => 'admin',
-            'password' => Hash::make('pass1234'),
             'ldap_bahagian' => 'Bahagian Pengurusan Maklumat'
         ]);
         $user->assignRole('helpdesk.admin');
 
-        $user = User::create([
-            'name' => 'farhan',
-            'email' => 'farhan@gmail.com',
-            'username' => 'farhan',
-            'password' => Hash::make('pass1234'),
-            'ldap_bahagian' => 'Bahagian Pengurusan Maklumat'
-        ]);
+
         $user->assignRole('pengguna');
     }
 }
