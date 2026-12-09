@@ -19,3 +19,6 @@ supervisord.pid
 
 .DS_Store
 .phpunit.cache/
+
+# Dokumen spec Kiro — simpan tempatan, jangan komit
+.kiro/
