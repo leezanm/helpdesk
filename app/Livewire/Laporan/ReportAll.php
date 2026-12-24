@@ -7,6 +7,7 @@ use App\Models\Ref\RiskLevel;
 use App\Models\Report;
 use App\Models\User;
 use App\Support\LaporanCsvExporter;
+use App\Support\ReportDuration;
 use App\Support\ReportStatuses;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  *   - bahagian (reports.bahagian_pengadu)
  *   - status tindakan (report_status_id)
  *   - pegawai bertanggungjawab (latest assigned trail's assigned_to_id)
+ *   - durasi (hari bekerja tolak KIV, lihat App\Support\ReportDuration)
  *
  * All filters are reactive (Livewire) and combine. Read-only report screen.
  */
@@ -74,6 +76,8 @@ class ReportAll extends Component
     public string $rating = '';        // 1-5 (reports.rating)
     #[Url]
     public string $riskLevel = '';     // _risk_levels.id
+    #[Url]
+    public string $durasi = '';        // kunci ReportDuration::BUCKETS
 
     /**
      * Inline message shown after an export attempt that produced no file.
@@ -99,7 +103,7 @@ class ReportAll extends Component
 
     public function resetFilters(): void
     {
-        $this->reset(['bahagian', 'status', 'pegawai', 'rating', 'riskLevel']);
+        $this->reset(['bahagian', 'status', 'pegawai', 'rating', 'riskLevel', 'durasi']);
         $this->dateFrom = now()->startOfMonth()->format('Y-m-d');
         $this->dateTo = now()->format('Y-m-d');
         $this->resetPage();
@@ -108,7 +112,7 @@ class ReportAll extends Component
     public function updated($name): void
     {
         // Any filter change returns to page 1.
-        if (in_array($name, ['dateFrom', 'dateTo', 'bahagian', 'status', 'pegawai', 'rating', 'riskLevel'])) {
+        if (in_array($name, ['dateFrom', 'dateTo', 'bahagian', 'status', 'pegawai', 'rating', 'riskLevel', 'durasi'])) {
             $this->resetPage();
             // The notice described the previous filter set, so it would be
             // misleading the moment a filter changes.
@@ -154,7 +158,56 @@ class ReportAll extends Component
 
         // listQuery() is the same row source the Jadual_Aduan table reads, so
         // a row in the file cannot disagree with a row on screen.
-        return LaporanCsvExporter::stream($this->listQuery(), $this->exportFilename());
+        return LaporanCsvExporter::stream($this->listQuery(), $this->exportFilename(), $this->exportPreamble());
+    }
+
+    /** Label rating, sama dengan pilihan dalam dropdown Rating / Maklum Balas. */
+    protected const RATING_LABELS = [
+        5 => 'Cemerlang',
+        4 => 'Baik',
+        3 => 'Puas Hati',
+        2 => 'Kurang Berpuas Hati',
+        1 => 'Lemah',
+    ];
+
+    /**
+     * Baris tajuk CSV: tajuk, keterangan, julat tarikh, kemudian satu baris
+     * bagi setiap penapis lain yang sedang aktif (penapis "Semua ..." tidak
+     * ditulis). Label sama dengan label penapis pada skrin.
+     *
+     * @return array<int, string>
+     */
+    protected function exportPreamble(): array
+    {
+        $lines = [
+            'Laporan Keseluruhan',
+            'Ringkasan dan analisis keseluruhan aduan/helpdesk dalam sistem.',
+            // Tarikh yang disanitasi, bukan nilai mentah URL.
+            'Tarikh : '.$this->fromDate()->format('d/m/Y').' hingga '.$this->toDate()->format('d/m/Y'),
+        ];
+
+        // Id yang tidak wujud tidak sampai ke sini (eksport kosong ditolak
+        // lebih awal), tetapi nilai mentah tetap menjadi sandaran.
+        $filters = [
+            'Bahagian' => $this->bahagian,
+            'Status Tindakan' => $this->status === ''
+                ? '' : (ReportStatus::whereKey((int) $this->status)->value('desc') ?? $this->status),
+            'Pegawai Bertanggungjawab' => $this->pegawai === ''
+                ? '' : (User::whereKey((int) $this->pegawai)->value('name') ?? $this->pegawai),
+            'Tahap Risiko' => $this->riskLevel === ''
+                ? '' : (RiskLevel::find((int) $this->riskLevel)?->label ?? $this->riskLevel),
+            'Rating / Maklum Balas' => $this->rating === ''
+                ? '' : $this->rating.' bintang'.(isset(self::RATING_LABELS[(int) $this->rating]) ? ' — '.self::RATING_LABELS[(int) $this->rating] : ''),
+            'Durasi' => ReportDuration::BUCKETS[$this->durasi]['label'] ?? '',
+        ];
+
+        foreach ($filters as $label => $value) {
+            if ($value !== '') {
+                $lines[] = "{$label} : {$value}";
+            }
+        }
+
+        return $lines;
     }
 
     /**
@@ -230,6 +283,8 @@ class ReportAll extends Component
             ->when($this->status !== '', fn ($q) => $q->where('report_status_id', (int) $this->status))
             ->when($this->rating !== '', fn ($q) => $q->where('rating', (int) $this->rating))
             ->when($this->riskLevel !== '', fn ($q) => $q->where('risk_level_id', (int) $this->riskLevel))
+            // Kunci yang tidak dikenali (URL diubah tangan) diabaikan.
+            ->when(ReportDuration::bucketCondition($this->durasi) !== null, fn ($q) => $q->whereRaw(ReportDuration::bucketCondition($this->durasi)))
             ->when($this->pegawai !== '', function ($q) {
                 // Reports whose latest assigned trail belongs to this officer.
                 $q->whereExists(function ($sub) {
@@ -255,6 +310,9 @@ class ReportAll extends Component
     protected function listQuery()
     {
         return $this->baseQuery()
+            // Durasi dikira sekali dalam SQL supaya jadual, CSV dan filter sepadan.
+            ->select('reports.*')
+            ->selectRaw(ReportDuration::expression().' as durasi_hari')
             ->with(['status', 'category', 'riskLevel', 'reportBy'])
             ->orderByDesc('submitted_at')
             ->orderByDesc('id');
@@ -597,8 +655,13 @@ class ReportAll extends Component
                 ->whereNotNull('bahagian_pengadu')->where('bahagian_pengadu', '<>', '')
                 ->distinct()->orderBy('bahagian_pengadu')->pluck('bahagian_pengadu'),
             'statusOptions' => $statuses,
-            'pegawaiOptions' => User::permission('aduan.updateTask')->orderBy('name')->get(['id', 'name']),
+            // Pegawai aktif dahulu, kemudian tidak aktif; setiap kumpulan ikut abjad.
+            'pegawaiOptions' => User::permission('aduan.updateTask')
+                ->orderByDesc('is_active')
+                ->orderBy('name')
+                ->get(['id', 'name', 'is_active']),
             'riskLevelOptions' => RiskLevel::orderBy('level')->get(),
+            'durasiOptions' => ReportDuration::BUCKETS,
         ]);
     }
 }

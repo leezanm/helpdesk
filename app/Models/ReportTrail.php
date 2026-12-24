@@ -10,6 +10,10 @@ class ReportTrail extends Model
 {
     use HasFactory;
 
+    protected $casts = [
+        'kiv_date' => 'datetime',
+    ];
+
     public function status(){
         return $this->belongsTo(Ref\ReportTrailStatus::class);
     }

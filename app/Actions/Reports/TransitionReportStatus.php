@@ -31,7 +31,14 @@ class TransitionReportStatus
         $user = isset($data['assigned_to_id']) ? User::find($data['assigned_to_id']) : null;
         $role = isset($data['peranan']) ? Role::where('name', $data['peranan'])->first() : null;
 
-        $trail = $report->currentTrail->replicate(['technical_remark', 'reassignment_remark']);
+        // Salinan trail terakhir hanya untuk membawa penugasan (assigned_to_*).
+        // Catatan milik trail itu sendiri dikecualikan supaya ia tidak muncul
+        // semula pada entri kronologi yang baharu.
+        $trail = $report->currentTrail->replicate([
+            'technical_remark', 'reassignment_remark',
+            'punca_masalah', 'langkah_tindakan', 'catatan_teknikal', 'kenapa_lanjut',
+            'kiv_reason', 'kiv_date',
+        ]);
 
         switch ($tindakan) {
             case 1:
@@ -54,12 +61,19 @@ class TransitionReportStatus
                 $report->report_status_id = 6;
                 $report->kiv_start_at = $data['kiv_start_at'];
                 $report->kiv_reason = $data['kiv_reason'] ?? null;
+                // KIV baharu belum tamat: jangan bawa tarikh tamat KIV sebelumnya.
+                $report->kiv_end_at = null;
                 $trailStatusId = 7;
                 $message = 'Aduan telah di KIV bermula pada <b>'.convertDateFormat($data['kiv_start_at'], 'LL').'</b>';
+                // Setiap KIV direkod pada trailnya sendiri. Lajur pada reports
+                // hanya KIV semasa dan ditulis ganti pada KIV seterusnya.
+                $trail->kiv_reason = filled($data['kiv_reason'] ?? null) ? $data['kiv_reason'] : null;
+                $trail->kiv_date = $data['kiv_start_at'];
                 break;
             case 4:
                 $report->report_status_id = 4;
                 $report->kiv_end_at = $data['kiv_end_at'];
+                $trail->kiv_date = $data['kiv_end_at'];
                 $trailStatusId = 8;
                 $message = 'KIV berakhir pada <b>'.convertDateFormat($data['kiv_end_at'], 'LL').'</b>';
                 break;

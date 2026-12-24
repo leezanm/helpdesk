@@ -104,7 +104,11 @@ class LaporanRegressionTest extends FeatureTestCase
         }
         fclose($handle);
 
-        return $rows;
+        // Baris tajuk (tajuk, keterangan, tarikh, penapis aktif) sebelum baris lajur.
+        $header = array_search('Bil.', array_column($rows, 0), true);
+        $this->assertNotFalse($header, 'Baris lajur tidak ditemui.');
+
+        return array_slice($rows, $header);
     }
 
     // ------------------------------------------------------------------

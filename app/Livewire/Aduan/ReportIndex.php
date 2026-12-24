@@ -154,7 +154,19 @@ class ReportIndex extends Component
 
     public function render()
     {
-        $reports = $this->baseQuery()
+        $query = $this->baseQuery();
+
+        // Skop 'tindakan' sudah memilih reports.* + lajur trail melalui join;
+        // skop lain belum memilih apa-apa, dan selectRaw sahaja akan
+        // membuang reports.*.
+        if ($query->getQuery()->columns === null) {
+            $query->select('reports.*');
+        }
+
+        $reports = $query
+            // Durasi dikira dalam SQL (tolak semua tempoh KIV daripada trail),
+            // supaya tiada query tambahan bagi setiap baris.
+            ->selectRaw(\App\Support\ReportDuration::expression().' as durasi_hari')
             // Load pengadu contact fields so the list can show email/phone on
             // hover for officers to reach the complainant quickly.
             ->with(['category', 'status', 'riskLevel', 'reportBy:id,name,email,tel_no,ldap_bahagian'])

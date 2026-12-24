@@ -42,6 +42,9 @@ class RosterIndex extends Component
     protected function rules(): array
     {
         return [
+            // Tanpa unit aktif (cth. MovementUnitSeeder belum dijalankan),
+            // insert akan gagal pada lajur movement_unit_id yang NOT NULL.
+            'unitId' => ['required', 'integer', Rule::exists('movement_units', 'id')->where('is_active', true)],
             'userId' => [
                 'required',
                 'integer',
@@ -62,6 +65,8 @@ class RosterIndex extends Component
     protected function messages(): array
     {
         return [
+            'unitId.required' => 'Tiada unit pergerakan aktif. Sila wujudkan unit terlebih dahulu.',
+            'unitId.exists' => 'Unit pergerakan tidak sah atau tidak aktif.',
             'userId.required' => 'Sila pilih pegawai.',
             'userId.exists' => 'Pengguna tidak sah.',
             'userId.unique' => 'Pegawai ini sudah ada dalam senarai pemantauan unit ini.',

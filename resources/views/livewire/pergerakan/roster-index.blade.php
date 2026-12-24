@@ -20,11 +20,20 @@
                             @endforeach
                         </select>
                     @endif
-                    <button class="btn btn-sm btn-success text-nowrap" wire:click="create">
-                        <i class="bi bi-person-plus"></i> Tambah Pegawai
-                    </button>
+                    @if ($unit)
+                        <button class="btn btn-sm btn-success text-nowrap" wire:click="create">
+                            <i class="bi bi-person-plus"></i> Tambah Pegawai
+                        </button>
+                    @endif
                 </div>
             </div>
+
+            @unless ($unit)
+                <div class="alert alert-warning mb-3">
+                    Tiada unit pergerakan aktif. Pegawai tidak boleh ditambah sehingga sekurang-kurangnya satu unit
+                    diwujudkan (<code>php artisan db:seed --class=MovementUnitSeeder --force</code>).
+                </div>
+            @endunless
 
             @if ($unit)
                 <p class="small text-muted mb-3">Unit: <span class="fw-semibold">{{ $unit->name }}</span>@if ($unit->short_name) ({{ $unit->short_name }}) @endif</p>

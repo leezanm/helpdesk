@@ -128,7 +128,11 @@
 
                                 <td class="text-nowrap">{{ convertDateFormat($report->submitted_at, 'LL') }}</td>
                                 @if ($showPengadu)
-                                <td>{!! getDuration($report) !!}</td>
+                                <td>
+                                    @if ($report->submitted_at)
+                                        <span class="{{ \App\Support\ReportDuration::badgeClass((int) $report->durasi_hari) }} font-size-11"> {{ (int) $report->durasi_hari }} </span>
+                                    @endif
+                                </td>
                                 @endif
                                 <td><span class="{{ $report->status->class }}">{{ $report->status->desc }}</span></td>
                                 <td class="text-end text-nowrap">

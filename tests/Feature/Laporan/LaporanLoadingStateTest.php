@@ -50,7 +50,7 @@ class LaporanLoadingStateTest extends FeatureTestCase
      * MENINGGALKAN atau MENAMBAH pencetus memecahkannya.
      */
     private const BUSY_TRIGGERS = [
-        'dateFrom', 'dateTo', 'bahagian', 'status', 'pegawai', 'rating', 'riskLevel',
+        'dateFrom', 'dateTo', 'bahagian', 'status', 'pegawai', 'rating', 'riskLevel', 'durasi',
         'resetFilters',
         'gotoPage', 'previousPage', 'nextPage',
     ];

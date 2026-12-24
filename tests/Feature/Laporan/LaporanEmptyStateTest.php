@@ -145,14 +145,14 @@ class LaporanEmptyStateTest extends FeatureTestCase
             "Elemen sasaran carta tidak boleh dirender dalam keadaan kosong ({$context})."
         );
 
-        // Jadual_Aduan: baris keadaan kosong merentas sepuluh lajur, tanpa
+        // Jadual_Aduan: baris keadaan kosong merentas sebelas lajur, tanpa
         // pautan penomboran (Requirement 6 kriteria 14).
         $this->assertStringContainsString(
             self::TABLE_EMPTY_TEXT,
             $html,
             "Jadual_Aduan mesti memaparkan mesej keadaan kosong ({$context})."
         );
-        $this->assertStringContainsString('colspan="10"', $html, "Baris kosong mesti merentas sepuluh lajur ({$context}).");
+        $this->assertStringContainsString('colspan="11"', $html, "Baris kosong mesti merentas sebelas lajur ({$context}).");
         $this->assertStringNotContainsString('class="pagination', $html, "Pautan penomboran tidak boleh dipaparkan ({$context}).");
         $this->assertStringNotContainsString('wire:click="gotoPage', $html, "Pautan penomboran tidak boleh dipaparkan ({$context}).");
     }

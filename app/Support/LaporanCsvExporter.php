@@ -27,10 +27,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class LaporanCsvExporter
 {
     /**
-     * The nine Jadual_Aduan data columns, in table order. "Tindakan" is left
+     * The ten Jadual_Aduan data columns, in table order. "Tindakan" is left
      * out because it is a button, not data (Requirement 11 criterion 5).
      */
-    public const HEADERS = ['Bil.', 'Tiket', 'Subjek', 'Bahagian', 'Kategori', 'Risiko', 'Tarikh', 'Status', 'Rating'];
+    public const HEADERS = ['Bil.', 'Tiket', 'Subjek', 'Bahagian', 'Kategori', 'Risiko', 'Tarikh', 'Durasi', 'Status', 'Rating'];
 
     /** Rows held in memory at a time while streaming (Requirement 11 criterion 18). */
     public const CHUNK_SIZE = 500;
@@ -46,16 +46,26 @@ final class LaporanCsvExporter
      * non-unique sort column it can skip or repeat rows. ReportAll::listQuery()
      * supplies that tie breaker (orderByDesc('id')) — do not re-order here.
      *
+     * $preamble: baris tajuk (satu sel setiap baris) yang ditulis sebelum
+     * baris lajur, terus tanpa baris kosong.
+     *
      * @param  Builder<Report>  $query
+     * @param  array<int, string>  $preamble
      */
-    public static function stream(Builder $query, string $filename): StreamedResponse
+    public static function stream(Builder $query, string $filename, array $preamble = []): StreamedResponse
     {
-        return response()->streamDownload(function () use ($query) {
+        return response()->streamDownload(function () use ($query, $preamble) {
             $out = fopen('php://output', 'w');
 
             // UTF-8 BOM so spreadsheet applications detect the encoding and
             // Malay characters are not mangled on open.
             fwrite($out, "\xEF\xBB\xBF");
+
+            if ($preamble !== []) {
+                foreach ($preamble as $line) {
+                    self::write($out, [$line]);
+                }
+            }
 
             self::write($out, self::HEADERS);
 
@@ -103,6 +113,8 @@ final class LaporanCsvExporter
             self::text($report->category?->desc),
             self::text($report->riskLevel?->label),
             self::text(convertDateFormat($report->submitted_at, 'LL')),
+            // Hari bekerja tolak KIV, dikira dalam SQL oleh ReportAll::listQuery().
+            $report->durasi_hari === null ? self::BLANK : (int) $report->durasi_hari,
             self::text($report->status?->desc),
             self::rating($report->rating),
         ];

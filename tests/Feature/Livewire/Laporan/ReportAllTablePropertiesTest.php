@@ -65,7 +65,7 @@ class ReportAllTablePropertiesTest extends FeatureTestCase
     /** Jadual_Aduan column headings, left to right (Requirement 6.1). */
     private const COLUMNS = [
         'Bil.', 'Tiket', 'Subjek', 'Bahagian', 'Kategori',
-        'Risiko', 'Tarikh', 'Status', 'Rating', 'Tindakan',
+        'Risiko', 'Tarikh', 'Durasi', 'Status', 'Rating', 'Tindakan',
     ];
 
     /** Livewire pagination size of Jadual_Aduan (Requirement 6.10). */
@@ -740,7 +740,7 @@ class ReportAllTablePropertiesTest extends FeatureTestCase
         $this->assertSame(
             self::COLUMNS,
             $headers,
-            'Jadual_Aduan mesti membawa sepuluh lajur mengikut susunan.'
+            'Jadual_Aduan mesti membawa sebelas lajur mengikut susunan.'
         );
         // Requirement 6 criterion 1 names the replacement of the old "#"
         // label explicitly, so it is asserted as its own statement rather
@@ -776,7 +776,7 @@ class ReportAllTablePropertiesTest extends FeatureTestCase
             $cells = $this->cells($rows[$id]);
 
             // Ten cells, one per column.
-            $this->assertCount(10, $cells, "Baris mesti membawa sepuluh sel. {$context}");
+            $this->assertCount(11, $cells, "Baris mesti membawa sebelas sel. {$context}");
 
             // Tiket: the only cell on the row at weight 600 or more.
             //
@@ -890,12 +890,12 @@ class ReportAllTablePropertiesTest extends FeatureTestCase
             // Status: the badge class comes from _report_statuses.class.
             $this->assertSame(
                 $report->status->class,
-                $this->spanClass($cells[7]['html']),
+                $this->spanClass($cells[8]['html']),
                 "Badge Status mesti mengambil kelas daripada _report_statuses.class. {$context}"
             );
             $this->assertSame(
                 $report->status->desc,
-                $this->text($cells[7]['html']),
+                $this->text($cells[8]['html']),
                 "Badge Status mesti memaparkan nama status. {$context}"
             );
 
@@ -903,27 +903,27 @@ class ReportAllTablePropertiesTest extends FeatureTestCase
             if ($report->rating) {
                 $this->assertSame(
                     5,
-                    preg_match_all('#<i class="bi bi-star(-fill)?"#', $cells[8]['html']),
+                    preg_match_all('#<i class="bi bi-star(-fill)?"#', $cells[9]['html']),
                     "Sel Rating mesti memaparkan lima bintang. {$context}"
                 );
                 $this->assertSame(
                     (int) $report->rating,
-                    preg_match_all('#bi bi-star-fill#', $cells[8]['html']),
+                    preg_match_all('#bi bi-star-fill#', $cells[9]['html']),
                     "Bilangan bintang terisi mesti sama dengan rating. {$context}"
                 );
             } else {
-                $this->assertMutedCell($cells[8], "Rating. {$context}");
+                $this->assertMutedCell($cells[9], "Rating. {$context}");
             }
 
             // Tindakan: the Lihat link, pointing at the aduan.
             $this->assertSame(
                 route('aduan.show', $report),
-                $this->attribute($cells[9]['html'], 'href'),
+                $this->attribute($cells[10]['html'], 'href'),
                 "Pautan Lihat mesti menuju route('aduan.show', \$report). {$context}"
             );
             $this->assertSame(
                 'Lihat',
-                $this->attribute($cells[9]['html'], 'title'),
+                $this->attribute($cells[10]['html'], 'title'),
                 "Pautan tindakan mesti berlabel Lihat. {$context}"
             );
         }
@@ -1029,7 +1029,7 @@ class ReportAllTablePropertiesTest extends FeatureTestCase
 
         $cells = $this->cells($this->rows($this->openPage($admin)->html())[$report->id]);
 
-        foreach ([3 => 'Bahagian', 4 => 'Kategori', 5 => 'Risiko', 8 => 'Rating'] as $index => $column) {
+        foreach ([3 => 'Bahagian', 4 => 'Kategori', 5 => 'Risiko', 9 => 'Rating'] as $index => $column) {
             $this->assertMutedCell($cells[$index], "Lajur {$column} bagi aduan tanpa nilai.");
             $this->assertSame(
                 '—',
@@ -1170,7 +1170,7 @@ class ReportAllTablePropertiesTest extends FeatureTestCase
                     $class
                 );
 
-                $badgeClass = $this->spanClass($this->cells($rows[$report->id])[7]['html']);
+                $badgeClass = $this->spanClass($this->cells($rows[$report->id])[8]['html']);
 
                 // The badge is the database value, verbatim.
                 $this->assertSame($class, $badgeClass, "Badge status mesti kelas pangkalan data. {$context}");

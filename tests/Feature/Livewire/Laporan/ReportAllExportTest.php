@@ -92,7 +92,17 @@ class ReportAllExportTest extends FeatureTestCase
         }
         fclose($handle);
 
-        return $rows;
+        // Tajuk laporan, keterangan dan julat tarikh terus mendahului baris lajur.
+        $this->assertSame(['Laporan Keseluruhan'], $rows[0]);
+        $this->assertSame(['Ringkasan dan analisis keseluruhan aduan/helpdesk dalam sistem.'], $rows[1]);
+        $this->assertMatchesRegularExpression('#^Tarikh : \d{2}/\d{2}/\d{4} hingga \d{2}/\d{2}/\d{4}$#', $rows[2][0]);
+        $this->assertCount(1, $rows[2]);
+
+        // Baris tajuk (tajuk, keterangan, tarikh, penapis aktif) sebelum baris lajur.
+        $header = array_search('Bil.', array_column($rows, 0), true);
+        $this->assertNotFalse($header, 'Baris lajur tidak ditemui.');
+
+        return array_slice($rows, $header);
     }
 
     /** Subjek column of every data row, in file order. */

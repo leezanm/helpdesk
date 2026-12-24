@@ -51,7 +51,7 @@
         (Requirement 11 kriteria 13 hingga 15).
     --}}
     @php
-        $busy = 'dateFrom,dateTo,bahagian,status,pegawai,rating,riskLevel,resetFilters,gotoPage,previousPage,nextPage';
+        $busy = 'dateFrom,dateTo,bahagian,status,pegawai,rating,riskLevel,durasi,resetFilters,gotoPage,previousPage,nextPage';
     @endphp
 
     {{-- ===== Filters (all on one page) ===== --}}
@@ -116,11 +116,15 @@
             </select>
         </x-filter-field>
 
-        <x-filter-field label="Pegawai Bertanggungjawab" col="col-12 col-md-5">
+        <x-filter-field label="Pegawai Bertanggungjawab" col="col-12 col-md-4">
             <select wire:model.live="pegawai" class="form-select">
                 <option value="">Semua Pegawai</option>
-                @foreach ($pegawaiOptions as $p)
-                    <option value="{{ $p->id }}">{{ $p->name }}</option>
+                @foreach ($pegawaiOptions->groupBy(fn ($p) => $p->is_active ? 'Aktif' : 'Tidak Aktif') as $group => $items)
+                    <optgroup label="{{ $group }}">
+                        @foreach ($items as $p)
+                            <option value="{{ $p->id }}">{{ $p->name }}</option>
+                        @endforeach
+                    </optgroup>
                 @endforeach
             </select>
         </x-filter-field>
@@ -134,7 +138,7 @@
             </select>
         </x-filter-field>
 
-        <x-filter-field label="Rating / Maklum Balas" col="col-12 col-md-4">
+        <x-filter-field label="Rating / Maklum Balas" col="col-12 col-md-3">
             <select wire:model.live="rating" class="form-select">
                 <option value="">Semua Rating</option>
                 <option value="5">⭐⭐⭐⭐⭐ — Cemerlang</option>
@@ -142,6 +146,17 @@
                 <option value="3">⭐⭐⭐ — Puas Hati</option>
                 <option value="2">⭐⭐ — Kurang Berpuas Hati</option>
                 <option value="1">⭐ — Lemah</option>
+            </select>
+        </x-filter-field>
+
+        {{-- Durasi: hari bekerja dari tarikh hantar hingga selesai (atau hari ini),
+             tolak tempoh KIV. Ambang sama dengan badge Durasi di senarai aduan. --}}
+        <x-filter-field label="Durasi" col="col-12 col-md-2">
+            <select wire:model.live="durasi" class="form-select">
+                <option value="">Semua Durasi</option>
+                @foreach ($durasiOptions as $key => $opt)
+                    <option value="{{ $key }}">{{ $opt['label'] }}</option>
+                @endforeach
             </select>
         </x-filter-field>
 
@@ -336,7 +351,7 @@
                 <div class="panel">
                     <div class="panel__head">
                         <div>
-                            <h6 class="panel__title">Tren Aduan</h6>
+                            <h6 class="panel__title">Trend Aduan</h6>
                         </div>
                     </div>
                     <div class="panel__body">
@@ -399,6 +414,7 @@
                                 <th>Kategori</th>
                                 <th>Risiko</th>
                                 <th>Tarikh</th>
+                                <th class="text-center" title="Hari bekerja, tolak tempoh KIV">Durasi</th>
                                 <th>Status</th>
                                 <th class="text-center">Rating</th>
                                 <th class="text-end">Tindakan</th>
@@ -463,6 +479,11 @@
                                          (Requirement 6 kriteria 3). --}}
                                     <td class="text-nowrap">{{ convertDateFormat($report->submitted_at, 'LL') }}</td>
 
+                                    {{-- Durasi dari ReportDuration (SQL), nilai sama yang ditapis. --}}
+                                    <td class="text-center">
+                                        <span class="{{ \App\Support\ReportDuration::badgeClass((int) $report->durasi_hari) }} font-size-11">{{ (int) $report->durasi_hari }}</span>
+                                    </td>
+
                                     {{-- Badge status daripada `_report_statuses.class`
                                          — lajur yang sama yang menerbitkan nada kad
                                          statistik, jadi kedua-duanya tidak boleh
@@ -498,10 +519,10 @@
                                     </td>
                                 </tr>
                             @empty
-                                {{-- Keadaan kosong merentas kesemua sepuluh lajur
+                                {{-- Keadaan kosong merentas kesemua sebelas lajur
                                      (Requirement 6 kriteria 14). --}}
                                 <tr>
-                                    <td colspan="10">
+                                    <td colspan="11">
                                         <div class="empty-state">
                                             <i class="bi bi-search"></i>
                                             <span>Tiada aduan sepadan dengan penapis.</span>

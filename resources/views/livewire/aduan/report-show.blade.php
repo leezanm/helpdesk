@@ -81,6 +81,17 @@
                                 <div class="timeline__time mb-1">{{ convertDateFormat($trail->created_at, 'LL, h:mm A') }}</div>
                                 <span class="{{ $trail->status->class ?? '' }} mb-1 d-inline-block">{{ $trail->status->desc ?? '' }}</span>
                                 <div class="timeline__body">{!! $trail->message !!}</div>
+                                {{-- Disimpan pada trail masing-masing, jadi setiap KIV /
+                                     tindakan kekal dengan catatannya sendiri. --}}
+                                @if (filled($trail->kiv_reason))
+                                    <div class="timeline__body"><b>Sebab KIV</b><br>{!! nl2br(e($trail->kiv_reason)) !!}</div>
+                                @endif
+                                {{-- Hanya trail tindakan pegawai (9 Selesai Tindakan, 10 Tindakan
+                                     Lanjut). Trail helpdesk dahulu disalin daripada trail terakhir
+                                     dan mungkin membawa salinan catatan pegawai. --}}
+                                @if (in_array((int) $trail->status_id, [9, 10], true) && filled($trail->catatan_teknikal))
+                                    <div class="timeline__body"><b>Catatan Teknikal</b><br>{!! nl2br(e($trail->catatan_teknikal)) !!}</div>
+                                @endif
                             </li>
                         @endforeach
                     </ul>

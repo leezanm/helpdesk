@@ -7,6 +7,7 @@ use App\Models\Report;
 use App\Models\ReportCategory;
 use App\Models\User;
 use App\Support\LaporanCsvExporter;
+use App\Support\ReportDuration;
 use App\Support\ReportStatuses;
 use Database\Seeders\RiskLevelSeeder;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,6 +79,8 @@ class LaporanCsvExporterTest extends FeatureTestCase
     {
         return Report::query()
             ->whereIn('report_status_id', ReportStatuses::COUNTED)
+            ->select('reports.*')
+            ->selectRaw(ReportDuration::expression().' as durasi_hari')
             ->with(['status', 'category', 'riskLevel', 'reportBy'])
             ->orderByDesc('submitted_at')
             ->orderByDesc('id');
@@ -115,7 +118,7 @@ class LaporanCsvExporterTest extends FeatureTestCase
         return $rows;
     }
 
-    public function test_header_row_is_the_nine_malay_columns_in_order()
+    public function test_header_row_is_the_ten_malay_columns_in_order()
     {
         $this->makeReport();
 
@@ -124,7 +127,7 @@ class LaporanCsvExporterTest extends FeatureTestCase
         ));
 
         $this->assertSame(
-            ['Bil.', 'Tiket', 'Subjek', 'Bahagian', 'Kategori', 'Risiko', 'Tarikh', 'Status', 'Rating'],
+            ['Bil.', 'Tiket', 'Subjek', 'Bahagian', 'Kategori', 'Risiko', 'Tarikh', 'Durasi', 'Status', 'Rating'],
             $rows[0]
         );
         $this->assertSame(LaporanCsvExporter::HEADERS, $rows[0]);
@@ -178,6 +181,8 @@ class LaporanCsvExporterTest extends FeatureTestCase
             'Rangkaian',
             'Tahap 3: Sederhana',
             '15 Januari 2026',
+            // Durasi dalam SQL mesti sama dengan helper getDuration().
+            trim(strip_tags(getDuration($report))),
             'Baru',
             '4',
         ], $rows[1]);
@@ -199,7 +204,7 @@ class LaporanCsvExporterTest extends FeatureTestCase
         // Bahagian, Risiko and Rating are empty on this aduan.
         $this->assertSame('-', $rows[1][3]);
         $this->assertSame('-', $rows[1][5]);
-        $this->assertSame('-', $rows[1][8]);
+        $this->assertSame('-', $rows[1][9]);
 
         // Kategori is a non-nullable foreign key, so an aduan with no category
         // only exists before it is saved. row() is checked directly for it,
@@ -208,7 +213,7 @@ class LaporanCsvExporterTest extends FeatureTestCase
         $bare->subject = 'Tiada rujukan';
 
         $this->assertSame(
-            [7, '-', 'Tiada rujukan', '-', '-', '-', '-', '-', '-'],
+            [7, '-', 'Tiada rujukan', '-', '-', '-', '-', '-', '-', '-'],
             LaporanCsvExporter::row($bare, 7)
         );
 
