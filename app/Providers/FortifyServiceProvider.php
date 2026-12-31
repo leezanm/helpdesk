@@ -7,6 +7,9 @@ use App\Actions\Fortify\EnsureLoginCaptcha;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Auth\AdAuthenticator;
+use App\Auth\Directory;
+use App\Auth\LdapDirectory;
 use App\Support\LoginCaptcha;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -29,7 +32,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        $this->app->bind(Directory::class, LdapDirectory::class);
     }
 
     /**
@@ -77,6 +80,11 @@ class FortifyServiceProvider extends ServiceProvider
             AttemptToAuthenticate::class,
             PrepareAuthenticatedSession::class,
         ]);
+
+        // Login AD dengan fallback password tempatan apabila AD tidak dapat
+        // dihubungi; superadmin sahaja guna password tempatan. Lihat AdAuthenticator.
+        Fortify::authenticateUsing(fn (Request $request) => app(AdAuthenticator::class)
+            ->authenticate((string) $request->input(Fortify::username()), (string) $request->input('password')));
 
         // Fortify::authenticateUsing(function (Request $request) {
         //     $user = User::where('username', $request->username)->first();

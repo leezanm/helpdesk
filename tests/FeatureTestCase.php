@@ -28,5 +28,10 @@ abstract class FeatureTestCase extends TestCase
         $this->seed(RoleSeeder::class);
         $this->seed(ReportStatusSeeder::class);
         $this->seed(ReportTrailStatusSeeder::class);
+
+        // Tiada ujian yang menyentuh AD sebenar. Lalai: AD tidak dapat
+        // dihubungi, jadi login jatuh balik ke password tempatan.
+        // AdLoginTest menggantikannya dengan direktori yang berisi pengguna.
+        $this->app->instance(\App\Auth\Directory::class, \Tests\Support\FakeDirectory::unavailable());
     }
 }

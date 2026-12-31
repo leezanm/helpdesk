@@ -98,6 +98,11 @@ mysql_exec "$DB" < scripts/apply-flow-statuses.sql
 echo "==> 6/8 Seeding notification recipient defaults"
 "${COMPOSE[@]}" exec -T staging-app php artisan db:seed --class=NotificationSettingSeeder --force
 
+# Modul pergerakan: unit + jenis pergerakan tiada dalam dump. Tanpa unit,
+# skrin Pegawai Dipantau tidak boleh menambah pegawai. Kedua-dua seeder idempoten.
+"${COMPOSE[@]}" exec -T staging-app php artisan db:seed --class=MovementUnitSeeder --force
+"${COMPOSE[@]}" exec -T staging-app php artisan db:seed --class=MovementTypeSeeder --force
+
 # Demo data only. The schema migration parks every pre-existing aduan on
 # Tahap 1; this re-evaluates those from the category + complaint wording so the
 # demo shows a realistic spread across all five levels. Aduan an officer has
