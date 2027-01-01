@@ -23,7 +23,10 @@ Route::view('/forgot-password-out', 'auth.forgot_password_out');
 // it expires. It shows the aduan details only — taking action still needs login.
 Route::get('/aduan/pratonton/{report}', [App\Http\Controllers\ReportController::class, 'publicView'])
     ->name('aduan.public-view')
-    ->middleware('signed');
+    // relative: the HMAC covers the path, not scheme + host, so the link keeps
+    // working across both hostnames this app answers on and behind a TLS
+    // terminating proxy. See BuildsReportMail for why.
+    ->middleware('signed:relative');
 
 Route::middleware(['auth', 'audit-trail', 'ensure-phone'])->group(function () {
 

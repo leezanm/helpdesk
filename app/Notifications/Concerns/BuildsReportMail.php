@@ -26,11 +26,21 @@ trait BuildsReportMail
         $report->loadMissing(['category', 'status', 'reportBy']);
 
         // Signed, 7-day, read-only preview — openable without login.
-        $previewUrl = URL::temporarySignedRoute(
+        //
+        // The signature covers the PATH only (absolute: false), then the host is
+        // prefixed for the email. An absolute signature is computed over scheme
+        // + host too, so it breaks the moment the link is opened on a different
+        // host than the one the queue worker built it from — this application
+        // answers on both helpdesk and helpdesk2, and the worker has no request
+        // context, so it can only use APP_URL. A host mismatch there is exactly
+        // what made "Lihat Aduan" return 403. The route validates with
+        // signed:relative to match.
+        $previewUrl = url(URL::temporarySignedRoute(
             'aduan.public-view',
             now()->addDays(7),
-            ['report' => $report]
-        );
+            ['report' => $report],
+            absolute: false
+        ));
 
         // Protected aduan page. A guest clicking this is sent to login, then
         // redirected straight here after logging in (auth intended URL).
