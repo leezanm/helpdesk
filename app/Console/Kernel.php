@@ -24,7 +24,12 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // $schedule->command('inspire')->hourly();
+        // Trim the in-app notification table. Requires the scheduler itself to
+        // be running on the server (see DEPLOYMENT.md, "Cron"); without that
+        // cron entry this command only runs when invoked by hand.
+        $schedule->command('notifications:prune')
+            ->dailyAt('03:15')
+            ->withoutOverlapping();
     }
 
     /**

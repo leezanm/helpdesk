@@ -228,6 +228,37 @@ sudo supervisorctl start helpdesk-worker:*
 
 ---
 
+## 10a. Cron (penjadual tugasan)
+
+Jadual tugasan Laravel (`app/Console/Kernel.php`) memerlukan SATU entri cron.
+Tanpa entri ini, tiada tugasan berjadual berjalan langsung — termasuk
+pembersihan harian jadual `notifications`.
+
+```bash
+sudo crontab -u www-data -e
+```
+
+Tambah baris:
+
+```cron
+* * * * * cd /var/www/helpdesk && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Tugasan yang dijadualkan setakat ini:
+
+| Tugasan | Jadual | Fungsi |
+|---|---|---|
+| `notifications:prune` | 03:15 setiap hari | Buang notifikasi loceng yang sudah dibaca (>90 hari) dan belum dibaca (>365 hari) |
+
+Boleh juga dijalankan secara manual pada bila-bila masa:
+
+```bash
+php artisan notifications:prune --dry-run   # kira dulu, tidak memadam
+php artisan notifications:prune
+```
+
+---
+
 ## 11. Kebenaran fail (jika perlu)
 
 ```bash

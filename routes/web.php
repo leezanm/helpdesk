@@ -27,11 +27,10 @@ Route::get('/aduan/pratonton/{report}', [App\Http\Controllers\ReportController::
 
 Route::middleware(['auth', 'audit-trail', 'ensure-phone'])->group(function () {
 
-    Route::prefix('notification')->as('notification.')->group(function () {
-
-        Route::get('/', [App\Http\Controllers\NotificationController::class, 'listNotification']);
-        Route::get('/read/{notification}', [App\Http\Controllers\NotificationController::class, 'read'])->name('read');
-    });
+    // The notification/* endpoints were the jQuery-era bell: poll a JSON list of
+    // every unread row, then GET /read/{id} to mark it and redirect. The
+    // Livewire NotificationBell does both itself and nothing called them any
+    // more, so the routes and NotificationController are gone.
 
     Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'index'])->name('dashboard.index');
     // Org-wide dashboard — management roles only (see access-main-dashboard gate).
