@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Report;
+use App\Support\ReportPreviewLink;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -70,11 +71,17 @@ class ReportController extends Controller
 
     /**
      * Public, read-only aduan preview reached from the email link (signed URL,
-     * no login). Shows the aduan details only; the signed middleware on the
-     * route already guarantees the link is authentic and unexpired.
+     * no login). Shows the aduan details only; taking action still needs login.
      */
-    public function publicView(Report $report)
+    public function publicView(string $token)
     {
+        $report = ReportPreviewLink::resolve($token);
+
+        // Unknown, revoked and expired tokens all answer 404 on purpose: a
+        // distinct response for an expired link would confirm to anyone probing
+        // tokens that the aduan exists.
+        abort_if($report === null, 404);
+
         $report->load(['category', 'status', 'reportBy:id,name,email,tel_no,ldap_bahagian', 'attachments']);
 
         return view('aduan.public-view', compact('report'));

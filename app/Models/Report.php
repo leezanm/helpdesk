@@ -15,6 +15,10 @@ class Report extends Model
     use HasFactory;
     use HasHashedRouteKey;
 
+    protected $casts = [
+        'preview_token_expires_at' => 'datetime',
+    ];
+
     protected $fillable = ['bp_username', 'bp_name', 'bp_bahagian', 'bp_email', 'bp_tel_no', 'bp_user_id'];
 
     public function category(){

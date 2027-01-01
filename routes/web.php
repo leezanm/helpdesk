@@ -19,14 +19,14 @@ Route::get('/', function () {
 Route::view('/forgot-password-out', 'auth.forgot_password_out');
 
 // Public, read-only aduan preview reachable from the email link WITHOUT login.
-// Protected by a signed URL (HMAC) so the link cannot be tampered/guessed, and
-// it expires. It shows the aduan details only — taking action still needs login.
-Route::get('/aduan/pratonton/{report}', [App\Http\Controllers\ReportController::class, 'publicView'])
+// The token is random, stored, expiring and revocable (App\Support\
+// ReportPreviewLink) — and it sits in the PATH. A signed URL was used before,
+// but its ?signature= query parameter is dropped by the ministry WAF that both
+// public hostnames resolve to, so the link never reached the application.
+// Preview shows the aduan details only; taking action still needs login.
+Route::get('/aduan/pratonton/{token}', [App\Http\Controllers\ReportController::class, 'publicView'])
     ->name('aduan.public-view')
-    // relative: the HMAC covers the path, not scheme + host, so the link keeps
-    // working across both hostnames this app answers on and behind a TLS
-    // terminating proxy. See BuildsReportMail for why.
-    ->middleware('signed:relative');
+    ->where('token', '[A-Za-z0-9]{40}');
 
 Route::middleware(['auth', 'audit-trail', 'ensure-phone'])->group(function () {
 
