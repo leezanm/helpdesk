@@ -14,10 +14,10 @@ use Livewire\Component;
  */
 class NotificationBell extends Component
 {
-    /**
-     * Mark a notification read and redirect to its stored url (mirrors
-     * NotificationController::read).
-     */
+    /** How many unread notifications the dropdown lists at once. */
+    private const LIST_LIMIT = 15;
+
+    /** Mark a notification read and redirect to its stored url. */
     public function open(string $notificationId)
     {
         $notification = Auth::user()->notifications()->find($notificationId);
@@ -33,10 +33,25 @@ class NotificationBell extends Component
         return $url ? redirect($url) : redirect()->back();
     }
 
-    /** Mark all of the user's unread notifications as read. */
+    /**
+     * Mark all of the user's unread notifications as read.
+     *
+     * The update runs as ONE query on the relation's query builder. The
+     * previous version read the whole relation into memory and called
+     * markAsRead() on each model — one UPDATE per notification. At production
+     * volumes (users sitting on thousands of unread rows) that request never
+     * finishes, so the button appeared to do nothing.
+     *
+     * Dropping the loaded relations afterwards keeps anything else in the same
+     * request from reading a stale collection.
+     */
     public function markAllRead(): void
     {
-        Auth::user()->unreadNotifications->markAsRead();
+        $user = Auth::user();
+
+        $user->unreadNotifications()->update(['read_at' => now()]);
+
+        $user->unsetRelation('notifications')->unsetRelation('unreadNotifications');
     }
 
     protected function humanTime($createdAt): string
@@ -51,7 +66,13 @@ class NotificationBell extends Component
 
     public function render()
     {
-        $notifications = Auth::user()->unreadNotifications;
+        $user = Auth::user();
+
+        // Only the newest few are listed. Rendering every unread notification
+        // meant a user with thousands of them shipped megabytes of markup on
+        // every 30-second poll, and again on every click in the dropdown.
+        $notifications = $user->unreadNotifications()->limit(self::LIST_LIMIT)->get();
+        $count = $user->unreadNotifications()->count();
 
         $items = $notifications->map(function ($notification) {
             return [
@@ -66,7 +87,7 @@ class NotificationBell extends Component
 
         return view('livewire.shared.notification-bell', [
             'items' => $items,
-            'count' => $notifications->count(),
+            'count' => $count,
         ]);
     }
 }
