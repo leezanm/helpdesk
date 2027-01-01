@@ -6,6 +6,9 @@ use App\Models\Report;
 use App\Models\ReportTrail;
 use App\Models\User;
 use App\Notifications\ReportAssignedNotification;
+use App\Notifications\ReportKivEndedNotification;
+use App\Notifications\ReportKivStartedNotification;
+use App\Notifications\ReportOfficerOutcomeNotification;
 use App\Support\NotificationEvents;
 use App\Support\NotificationRecipients;
 use Illuminate\Support\Facades\Auth;
@@ -98,6 +101,22 @@ class TransitionReportStatus
             );
         }
 
+        // KIV previously wrote a trail row and nothing else: a complainant whose
+        // aduan was put on hold was never told, nor told when it resumed.
+        if ($tindakan === 3) {
+            $this->notifyGroup(
+                NotificationRecipients::for(NotificationEvents::ADUAN_KIV_MULA, $report),
+                new ReportKivStartedNotification($report)
+            );
+        }
+
+        if ($tindakan === 4) {
+            $this->notifyGroup(
+                NotificationRecipients::for(NotificationEvents::ADUAN_KIV_TAMAT, $report),
+                new ReportKivEndedNotification($report)
+            );
+        }
+
         return $report;
     }
 
@@ -135,10 +154,11 @@ class TransitionReportStatus
         $report->trails()->save($trail);
 
         // Officer outcome — notify per the configurable "selesai tindakan"
-        // event (default: helpdesk).
+        // event (default: helpdesk). The notification itself distinguishes
+        // "Selesai Tindakan" (7) from "Tindakan Lanjut Diperlukan" (8).
         $this->notifyGroup(
             NotificationRecipients::for(NotificationEvents::ADUAN_SELESAI_TINDAKAN, $report),
-            new ReportAssignedNotification($report)
+            new ReportOfficerOutcomeNotification($report)
         );
 
         return $report;

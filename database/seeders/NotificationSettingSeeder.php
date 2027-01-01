@@ -24,6 +24,7 @@ class NotificationSettingSeeder extends Seeder
                     'roles' => $cfg['roles'],
                     'include_reporter' => $cfg['include_reporter'],
                     'include_assigned_officer' => $cfg['include_assigned_officer'],
+                    'include_wakil' => $cfg['include_wakil'],
                     'extra_emails' => $cfg['extra_emails'],
                 ]
             );

@@ -26,6 +26,7 @@ class NotificationSettings extends Component
                 'roles' => $cfg['roles'],
                 'include_reporter' => $cfg['include_reporter'],
                 'include_assigned_officer' => $cfg['include_assigned_officer'],
+                'include_wakil' => $cfg['include_wakil'],
                 'extra_emails' => $cfg['extra_emails'],
             ]);
         }
@@ -38,6 +39,7 @@ class NotificationSettings extends Component
             'roles' => $s->roles ?: [],
             'include_reporter' => (bool) $s->include_reporter,
             'include_assigned_officer' => (bool) $s->include_assigned_officer,
+            'include_wakil' => (bool) $s->include_wakil,
             'extra_emails_text' => implode(', ', $s->extra_emails ?: []),
         ])->all();
     }
@@ -57,6 +59,7 @@ class NotificationSettings extends Component
                 'roles' => array_values($row['roles'] ?: []),
                 'include_reporter' => (bool) $row['include_reporter'],
                 'include_assigned_officer' => (bool) $row['include_assigned_officer'],
+                'include_wakil' => (bool) $row['include_wakil'],
                 'extra_emails' => $emails,
             ]);
         }

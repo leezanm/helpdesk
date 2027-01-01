@@ -44,6 +44,9 @@ class NotificationRecipients
         /** @var Collection<int,User> $users */
         $users = collect();
 
+        /** @var array<int,string> addresses with no local user record */
+        $looseEmails = [];
+
         // By role. The configured names are editable data and a role can be
         // deleted after it was chosen, so only names that still exist are
         // queried: User::role() throws RoleDoesNotExist on an unknown name,
@@ -71,6 +74,19 @@ class NotificationRecipients
                     $users->push($officer);
                 }
             }
+
+            // The other party of a "bagi pihak" aduan — whichever of the pair
+            // does not own the aduan, and therefore is not reached by
+            // include_reporter. See self::wakil() for the two shapes.
+            if ($setting->include_wakil && $report->is_bp) {
+                [$wakilUser, $wakilEmail] = self::wakil($report);
+
+                if ($wakilUser) {
+                    $users->push($wakilUser);
+                } elseif ($wakilEmail) {
+                    $looseEmails[] = $wakilEmail;
+                }
+            }
         }
 
         // De-duplicate users by id, drop those without an email.
@@ -82,7 +98,7 @@ class NotificationRecipients
         // Extra static addresses as anonymous notifiables (skip ones that
         // duplicate a user we already have).
         $existingEmails = $recipients->pluck('email')->map(fn ($e) => strtolower($e))->all();
-        foreach (($setting->extra_emails ?: []) as $email) {
+        foreach (array_merge($looseEmails, $setting->extra_emails ?: []) as $email) {
             $email = trim((string) $email);
             if ($email === ''
                 || ! filter_var($email, FILTER_VALIDATE_EMAIL)
@@ -94,6 +110,29 @@ class NotificationRecipients
         }
 
         return $recipients;
+    }
+
+    /**
+     * The party of a "bagi pihak" aduan that does not own it.
+     *
+     * Two shapes, both produced by SaveReport:
+     *
+     *  - The represented person has a local account: they own the aduan
+     *    (report_by_id) and bp_user_id is the acting wakil — a real user.
+     *  - The represented person is AD-only: the wakil owns the aduan and the
+     *    represented person only exists in bp_* — an address, no user record.
+     *
+     * @return array{0: ?User, 1: ?string} [user, email] — at most one is set
+     */
+    private static function wakil(Report $report): array
+    {
+        if ($report->bp_user_id && (int) $report->bp_user_id !== (int) $report->report_by_id) {
+            $user = User::find($report->bp_user_id);
+
+            return [$user && $user->is_active !== false ? $user : null, null];
+        }
+
+        return [null, filled($report->bp_email) ? (string) $report->bp_email : null];
     }
 
     /**

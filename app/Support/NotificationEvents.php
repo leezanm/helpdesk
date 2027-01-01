@@ -7,7 +7,8 @@ namespace App\Support;
  * DEFAULT recipient configuration for each (which mirrors the previous
  * hardcoded behaviour, so seeding introduces no behavioural change).
  *
- * Each default: [label, enabled, roles[], include_reporter, include_assigned_officer, extra_emails[]]
+ * Each default: [label, enabled, roles[], include_reporter,
+ * include_assigned_officer, include_wakil, extra_emails[]]
  * "aduan.adminTask holders" is expressed via roles so a superadmin can edit
  * the recipients later from /tetapan/notifikasi.
  */
@@ -19,6 +20,8 @@ class NotificationEvents
     public const ADUAN_SELESAI_TINDAKAN = 'aduan_selesai_tindakan';
     public const ADUAN_SELESAI_ADMIN = 'aduan_selesai_admin';
     public const ADUAN_SELESAI_PENGADU = 'aduan_selesai_pengadu';
+    public const ADUAN_KIV_MULA = 'aduan_kiv_mula';
+    public const ADUAN_KIV_TAMAT = 'aduan_kiv_tamat';
 
     /** @return array<string,array<string,mixed>> keyed by event_key */
     public static function defaults(): array
@@ -32,6 +35,10 @@ class NotificationEvents
                 'roles' => [],
                 'include_reporter' => true,
                 'include_assigned_officer' => false,
+                // For a "bagi pihak" aduan the wakil is the one who actually
+                // filed it and will follow it up, so they get the ticket number
+                // too. Without this they receive nothing at all.
+                'include_wakil' => true,
                 'extra_emails' => [],
             ],
             self::ADUAN_DITERIMA_ADMIN => [
@@ -40,6 +47,7 @@ class NotificationEvents
                 'roles' => $adminRoles,
                 'include_reporter' => false,
                 'include_assigned_officer' => false,
+                'include_wakil' => false,
                 'extra_emails' => [],
             ],
             self::ADUAN_DITUGASKAN => [
@@ -50,6 +58,7 @@ class NotificationEvents
                 'roles' => [],
                 'include_reporter' => false,
                 'include_assigned_officer' => true,
+                'include_wakil' => false,
                 'extra_emails' => [],
             ],
             self::ADUAN_SELESAI_TINDAKAN => [
@@ -58,6 +67,7 @@ class NotificationEvents
                 'roles' => $adminRoles,
                 'include_reporter' => false,
                 'include_assigned_officer' => false,
+                'include_wakil' => false,
                 'extra_emails' => [],
             ],
             self::ADUAN_SELESAI_ADMIN => [
@@ -66,6 +76,7 @@ class NotificationEvents
                 'roles' => $adminRoles,
                 'include_reporter' => false,
                 'include_assigned_officer' => false,
+                'include_wakil' => false,
                 'extra_emails' => [],
             ],
             self::ADUAN_SELESAI_PENGADU => [
@@ -74,6 +85,25 @@ class NotificationEvents
                 'roles' => [],
                 'include_reporter' => true,
                 'include_assigned_officer' => false,
+                'include_wakil' => true,
+                'extra_emails' => [],
+            ],
+            self::ADUAN_KIV_MULA => [
+                'label' => 'Aduan di-KIV — makluman kepada pengadu & pegawai',
+                'enabled' => true,
+                'roles' => [],
+                'include_reporter' => true,
+                'include_assigned_officer' => true,
+                'include_wakil' => true,
+                'extra_emails' => [],
+            ],
+            self::ADUAN_KIV_TAMAT => [
+                'label' => 'KIV Tamat / Aduan Disambung Semula',
+                'enabled' => true,
+                'roles' => [],
+                'include_reporter' => true,
+                'include_assigned_officer' => true,
+                'include_wakil' => true,
                 'extra_emails' => [],
             ],
         ];

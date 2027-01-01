@@ -46,6 +46,11 @@
                                 <label class="form-check-label" for="rep-{{ $i }}">Pengadu (pemilik aduan)</label>
                             </div>
                             <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="wkl-{{ $i }}"
+                                       wire:model="rows.{{ $i }}.include_wakil">
+                                <label class="form-check-label" for="wkl-{{ $i }}">Wakil / pengguna yang diwakilkan (aduan bagi pihak)</label>
+                            </div>
+                            <div class="form-check">
                                 <input class="form-check-input" type="checkbox" id="off-{{ $i }}"
                                        wire:model="rows.{{ $i }}.include_assigned_officer">
                                 <label class="form-check-label" for="off-{{ $i }}">Pegawai Bertanggungjawab (semasa ditugaskan)</label>

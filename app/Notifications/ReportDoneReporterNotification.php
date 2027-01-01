@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Notifications\Concerns\BuildsReportMail;
+use App\Notifications\Concerns\RoutesReportChannels;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -12,6 +13,7 @@ class ReportDoneReporterNotification extends Notification implements ShouldQueue
 {
     use Queueable;
     use BuildsReportMail;
+    use RoutesReportChannels;
 
     public $report;
 
@@ -28,7 +30,7 @@ class ReportDoneReporterNotification extends Notification implements ShouldQueue
      */
     public function via($notifiable)
     {
-        return ['mail'];
+        return $this->reportChannels($notifiable);
     }
 
     /**
@@ -55,8 +57,14 @@ class ReportDoneReporterNotification extends Notification implements ShouldQueue
      */
     public function toArray($notifiable)
     {
+        $report = $this->report;
+
         return [
-            //
+            'title' => 'Aduan Selesai',
+            'message' => 'Maklum balas bagi aduan '.$report->ticket_no.' telah dihantar. Aduan kini Selesai.',
+            'url' => route('aduan.show', $report),
+            'icon' => 'bx bx-check-double',
+            'color' => 'bg-success',
         ];
     }
 }
